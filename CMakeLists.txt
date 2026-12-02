@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.13)
 
 project(tree-sitter-clingo
-        VERSION "1.0.0"
+        VERSION "1.0.7"
         DESCRIPTION "Clingo grammar for tree-sitter"
         HOMEPAGE_URL "https://github.com/potassco/tree-sitter-clingo"
         LANGUAGES C)

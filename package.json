@@ -33,15 +33,15 @@
   ],
   "dependencies": {
     "node-addon-api": "^8.9.2",
-    "node-gyp": "^12.4.0",
     "node-gyp-build": "^4.8.4"
   },
   "devDependencies": {
     "prebuildify": "^6.0.1",
-    "tree-sitter-cli": "^0.26.13"
+    "tree-sitter": "^0.25.1",
+    "tree-sitter-cli": "^0.27.2"
   },
   "peerDependencies": {
-    "tree-sitter": ">=0.26.0"
+    "tree-sitter": "^0.25.0"
   },
   "peerDependenciesMeta": {
     "tree-sitter": {
@@ -55,6 +55,7 @@
     "test": "node --test bindings/node/*_test.js"
   },
   "allowScripts": {
-    "tree-sitter-cli@0.26.13": true
+    "tree-sitter@0.25.1": true,
+    "tree-sitter-cli@0.27.2": true
   }
 }

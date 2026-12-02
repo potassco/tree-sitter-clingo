@@ -16,7 +16,7 @@
     }
   ],
   "metadata": {
-    "version": "1.0.0",
+    "version": "1.0.7",
     "license": "MIT",
     "description": "Clingo grammar for tree-sitter",
     "authors": [
