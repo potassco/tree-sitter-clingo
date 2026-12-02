@@ -210,7 +210,7 @@ p(1..1, 1^1, 1?1, 1+1, 1*1, 1\1, 1**1).
 %                            ^ operator
 %                                 ^ operator
 
-p(~1, -1, |1|)
+p(~1, -1, |1|).
 % ^ operator
 %     ^ operator
 %         ^ operator
