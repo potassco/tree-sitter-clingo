@@ -196,7 +196,7 @@ dependencies = [
 
 [[package]]
 name = "tree-sitter-clingo"
-version = "1.0.7"
+version = "1.0.8"
 dependencies = [
  "cc",
  "tree-sitter",
