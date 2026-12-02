@@ -54,7 +54,9 @@ def read(path: str) -> str:
 
 
 def fetch_json(url: str) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": "tree-sitter-clingo-maintain"})
+    req = urllib.request.Request(
+        url, headers={"User-Agent": "tree-sitter-clingo-maintain"}
+    )
     with urllib.request.urlopen(req, timeout=30) as resp:
         return json.load(resp)
 
@@ -119,7 +121,9 @@ def cmd_bump(args: argparse.Namespace) -> None:
 def cmd_update(args: argparse.Namespace) -> None:
     info("Updating npm dependencies")
     approved = allowed_script_packages()
-    outdated = json.loads(run("npm", "outdated", "--json", capture=True, check=False) or "{}")
+    outdated = json.loads(
+        run("npm", "outdated", "--json", capture=True, check=False) or "{}"
+    )
     pkg = json.loads(read("package.json"))
     for name, data in sorted(outdated.items()):
         latest = data.get("latest")
@@ -199,24 +203,36 @@ def check_versions() -> str:
 def check_unpublished(version: str) -> None:
     info("Checking published versions")
     published = {
-        "npm": fetch_json("https://registry.npmjs.org/@potassco%2ftree-sitter-clingo/latest")["version"],
-        "crates.io": fetch_json("https://crates.io/api/v1/crates/tree-sitter-clingo")["crate"]["max_version"],
-        "PyPI": fetch_json("https://pypi.org/pypi/tree-sitter-clingo/json")["info"]["version"],
+        "npm": fetch_json(
+            "https://registry.npmjs.org/@potassco%2ftree-sitter-clingo/latest"
+        )["version"],
+        "crates.io": fetch_json("https://crates.io/api/v1/crates/tree-sitter-clingo")[
+            "crate"
+        ]["max_version"],
+        "PyPI": fetch_json("https://pypi.org/pypi/tree-sitter-clingo/json")["info"][
+            "version"
+        ],
     }
     for registry, latest in published.items():
         print(f"  {registry:<10} {latest}")
         if parse_version(version) <= parse_version(latest):
-            raise CheckError(f"version {version} is not newer than {latest} on {registry}")
+            raise CheckError(
+                f"version {version} is not newer than {latest} on {registry}"
+            )
 
 
 def check_generated() -> None:
     info("Checking that the generated parser is up to date")
-    digest = lambda: {f: hashlib.sha256((ROOT / f).read_bytes()).hexdigest() for f in GENERATED}
+    digest = lambda: {
+        f: hashlib.sha256((ROOT / f).read_bytes()).hexdigest() for f in GENERATED
+    }
     before = digest()
     regenerate()
     changed = [f for f, h in digest().items() if before[f] != h]
     if changed:
-        raise CheckError(f"regenerating changed {', '.join(changed)}, commit the result")
+        raise CheckError(
+            f"regenerating changed {', '.join(changed)}, commit the result"
+        )
 
 
 def run_tests(python: bool) -> None:
@@ -241,7 +257,9 @@ def run_tests(python: bool) -> None:
 
 def check_git() -> None:
     info("Checking git state")
-    if run("git", "status", "--porcelain", "--untracked-files=no", capture=True).strip():
+    if run(
+        "git", "status", "--porcelain", "--untracked-files=no", capture=True
+    ).strip():
         raise CheckError("there are uncommitted changes")
     run("git", "fetch", "-q", "origin")
     branch = run("git", "rev-parse", "--abbrev-ref", "HEAD", capture=True).strip()
@@ -263,8 +281,19 @@ def check_remote() -> None:
         time.sleep(2)
         runs = json.loads(
             run(
-                "gh", "run", "list", "--workflow", "publish.yml", "--event", "workflow_dispatch",
-                "--commit", head, "--limit", "1", "--json", "databaseId,status",
+                "gh",
+                "run",
+                "list",
+                "--workflow",
+                "publish.yml",
+                "--event",
+                "workflow_dispatch",
+                "--commit",
+                head,
+                "--limit",
+                "1",
+                "--json",
+                "databaseId,status",
                 capture=True,
             )
         )
@@ -278,7 +307,9 @@ def check_remote() -> None:
 
 def main() -> None:
     os.chdir(ROOT)
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     sub = parser.add_subparsers(required=True)
 
     p = sub.add_parser("bump", help="set the version everywhere")
@@ -290,7 +321,9 @@ def main() -> None:
     p.set_defaults(func=cmd_update)
 
     p = sub.add_parser("check", help="run the pre-release checks")
-    p.add_argument("--remote", action="store_true", help="also run the publish workflow on GitHub")
+    p.add_argument(
+        "--remote", action="store_true", help="also run the publish workflow on GitHub"
+    )
     p.add_argument("--skip-python", action="store_true", help="skip the Python tests")
     p.set_defaults(func=cmd_check)
 
