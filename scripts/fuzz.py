@@ -26,6 +26,7 @@ import importlib.util
 import multiprocessing
 import os
 import random
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -179,6 +180,7 @@ ONLY_TS = "only tree-sitter accepts"
 STRUCTURE = "different structure"
 TOKENS = "different tokens"
 SKIP = "known difference"
+TIMEOUT = "clingo timed out"
 
 
 def parenthesize(node, out, operations=True, show=True):
@@ -280,6 +282,38 @@ def init_worker(clingo):
     CHECKER = Checker(clingo)
 
 
+def number_value(tok):
+    """The value of a valid number token or None."""
+    try:
+        return int(tok.replace("'", ""), 0)
+    except ValueError:
+        return None
+
+
+def small_exponents(toks):
+    """Replace large numbers in exponents.
+
+    clingo evaluates powers of numbers while parsing, which takes very long
+    for large exponents."""
+    toks = list(toks)
+    for i, tok in enumerate(toks):
+        if tok != "**":
+            continue
+        depth = 0
+        for j in range(i + 1, len(toks)):
+            val = number_value(toks[j])
+            if val is not None and val > 64:
+                toks[j] = "3"
+            if toks[j] in ("(", "|", "-", "~"):
+                depth += toks[j] == "("
+                continue
+            depth -= toks[j] == ")"
+            if depth <= 0:
+                break
+    big = r"(\*\*[\s(|~-]*)(?:0[xob])?[0-9a-fA-F']{3,}"
+    return [re.sub(big, r"\g<1>3", tok) if tok.startswith("f\"") else tok for tok in toks]
+
+
 def run_seed(args):
     seed, generator, mutants = args
     Gen, mutate = load_generator(generator)
@@ -288,10 +322,18 @@ def run_seed(args):
     cases = [tokens] + [mutate(rnd, tokens) for _ in range(mutants)]
     found = []
     for toks in cases:
-        pieces = join(rnd, toks)
-        verdict = CHECKER.classify(pieces)
+        pieces = join(rnd, small_exponents(toks))
+        try:
+            verdict = CHECKER.classify(pieces)
+        except subprocess.TimeoutExpired:
+            found.append((TIMEOUT, "".join(pieces), seed))
+            continue
         if verdict not in (OK, SKIP):
-            found.append((verdict, CHECKER.shrink(pieces, verdict), seed))
+            try:
+                prg = CHECKER.shrink(pieces, verdict)
+            except subprocess.TimeoutExpired:
+                prg = "".join(pieces)
+            found.append((verdict, prg, seed))
     return len(cases), found
 
 
