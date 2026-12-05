@@ -199,6 +199,7 @@ static bool consume_blockcomment(TSLexer *lexer) {
 
 bool tree_sitter_clingo_external_scanner_scan(void *payload, TSLexer *lexer,
                                               const bool *valid_symbols) {
+  (void)payload;
   // all symbols are valid during error recovery
   bool recovery = valid_symbols[NEVER] && valid_symbols[DOC_DESC];
 
@@ -264,15 +265,25 @@ bool tree_sitter_clingo_external_scanner_scan(void *payload, TSLexer *lexer,
   return false;
 }
 
-void *tree_sitter_clingo_external_scanner_create() { return NULL; }
+// the scanner is stateless
 
-void tree_sitter_clingo_external_scanner_destroy(void *payload) {}
+void *tree_sitter_clingo_external_scanner_create(void) { return NULL; }
+
+void tree_sitter_clingo_external_scanner_destroy(void *payload) {
+  (void)payload;
+}
 
 unsigned tree_sitter_clingo_external_scanner_serialize(void *payload,
                                                        char *buffer) {
+  (void)payload;
+  (void)buffer;
   return 0;
 }
 
 void tree_sitter_clingo_external_scanner_deserialize(void *payload,
                                                      char const *buffer,
-                                                     unsigned length) {}
+                                                     unsigned length) {
+  (void)payload;
+  (void)buffer;
+  (void)length;
+}
