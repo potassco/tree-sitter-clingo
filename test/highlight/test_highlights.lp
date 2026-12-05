@@ -262,3 +262,8 @@ Args:
 % <- punctuation.delimiter
 % ^ markup.raw
 %  ^ punctuation.delimiter
+
+main :- %*! p(X) Args: - X: inside a rule *% b.
+%           ^ comment
+%                ^ comment
+%                          ^ comment

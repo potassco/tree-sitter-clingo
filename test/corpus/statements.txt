@@ -968,6 +968,44 @@ a :- %*! r(X) inside a rule *% b.
 12:32 - 12:33       "."
 
 ==================
+doc comments nested comments
+:cst
+==================
+
+%*! p(X)
+%* nested *% description
+Args:
+%* - X: hidden *%
+- X:
+  %* nested *% x
+*%
+
+---
+
+1:0  - 8:0    source_file
+1:0  - 7:2      doc_comment
+1:0  - 1:3        "%*!"
+1:4  - 2:0        predicate: doc_predicate
+1:4  - 1:5          name: identifier `p`
+1:5  - 1:6          "("
+1:6  - 1:7          variables: variables
+1:6  - 1:7            variable `X`
+1:7  - 1:8          ")"
+2:0  - 3:0        description: doc_desc
+2:0  - 2:25         `%* nested *% description\n`
+3:0  - 7:0        arguments: doc_args
+3:0  - 3:5          "Args:"
+4:0  - 5:0          description: doc_desc
+4:0  - 4:18           `%* - X: hidden *%\n`
+5:0  - 7:0          doc_arg
+5:0  - 5:1            "-"
+5:2  - 5:3            variable: variable `X`
+5:3  - 5:4            ":"
+6:2  - 7:0            description: doc_desc
+6:2  - 6:17             `%* nested *% x\n`
+7:0  - 7:2        "*%"
+
+==================
 empty rule body
 :cst
 ==================

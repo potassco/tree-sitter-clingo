@@ -11,6 +11,7 @@ enum TokenType {
   DOC_MINUS,
   NEVER,
   DOC_START,
+  DOC_WS,
 };
 
 static bool is_space(int32_t c) {
@@ -146,6 +147,9 @@ static bool doc_comment(TSLexer *lexer, const bool *valid_symbols) {
       lexer->advance(lexer, false);
     }
     // everything consumed so far belongs to the description
+    if (!valid_symbols[DOC_DESC]) {
+      return false;
+    }
     empty = false;
     lexer->mark_end(lexer);
     if (c == '\n') {
@@ -198,6 +202,13 @@ bool tree_sitter_clingo_external_scanner_scan(void *payload, TSLexer *lexer,
   // all symbols are valid during error recovery
   bool recovery = valid_symbols[NEVER] && valid_symbols[DOC_DESC];
 
+  // inside doc comments, whitespace is a token and nested block comments
+  // are part of the description
+  if (!recovery && valid_symbols[DOC_WS] && is_space(lexer->lookahead)) {
+    skip_whitespace(lexer, false);
+    lexer->result_symbol = DOC_WS;
+    return true;
+  }
   if (!recovery && (valid_symbols[DOC_ARGS] || valid_symbols[DOC_LPAREN] ||
                     valid_symbols[DOC_MINUS] || valid_symbols[DOC_DESC])) {
     return doc_comment(lexer, valid_symbols);

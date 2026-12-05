@@ -18,7 +18,6 @@ const unary_expression = function (pre, op, rhs) {
   return prec.left(pre, seq(field("operator", op), field("right", rhs)));
 };
 
-const ws_rgx = token.immediate(/[\s\r\n]*/);
 const identifier_rgx = /[_']*[a-z][A-Za-z0-9_']*/;
 const variable_rgx = /[_']*[A-Z][A-Za-z0-9_']*/;
 
@@ -45,6 +44,7 @@ module.exports = grammar({
     $._doc_token_minus,
     $._never,
     $._doc_start,
+    $._doc_ws,
   ],
 
   // Note that the conflict below between signature and function in show statements
@@ -96,7 +96,7 @@ module.exports = grammar({
     doc_comment: ($) =>
       seq(
         alias($._doc_start, "%*!"),
-        ws_rgx,
+        optional($._doc_ws),
         field("predicate", $.doc_predicate),
         // no doc_ws
         optional(field("description", $.doc_desc)),
@@ -110,13 +110,13 @@ module.exports = grammar({
     variables: ($) =>
       seq(
         alias($.doc_var, $.variable),
-        ws_rgx,
+        optional($._doc_ws),
         repeat(
           seq(
             token.immediate(","),
-            ws_rgx,
+            optional($._doc_ws),
             alias($.doc_var, $.variable),
-            ws_rgx,
+            optional($._doc_ws),
           ),
         ),
       ),
@@ -125,15 +125,15 @@ module.exports = grammar({
     doc_predicate: ($) =>
       seq(
         field("name", alias(token.immediate(identifier_rgx), $.identifier)),
-        ws_rgx,
+        optional($._doc_ws),
         optional(
           seq(
             alias($._doc_token_paren, "("),
-            ws_rgx,
+            optional($._doc_ws),
             optional(seq(field("variables", $.variables))),
             // no doc_ws
             token.immediate(")"),
-            ws_rgx,
+            optional($._doc_ws),
           ),
         ),
       ),
@@ -144,7 +144,7 @@ module.exports = grammar({
     doc_args: ($) =>
       seq(
         alias($._doc_token_args, "Args:"),
-        ws_rgx,
+        optional($._doc_ws),
         optional(field("description", $.doc_desc)),
         repeat($.doc_arg),
       ),
@@ -152,11 +152,11 @@ module.exports = grammar({
     doc_arg: ($) =>
       seq(
         alias($._doc_token_minus, "-"),
-        ws_rgx,
+        optional($._doc_ws),
         field("variable", alias($.doc_var, $.variable)),
-        ws_rgx,
+        optional($._doc_ws),
         token.immediate(":"),
-        ws_rgx,
+        optional($._doc_ws),
         optional(field("description", $.doc_desc)),
       ),
 
