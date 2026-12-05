@@ -60,6 +60,9 @@ SEPARATORS = [
     (0.04, " % c\n"),
     (0.01, " %\n"),
     (0.01, "\n#! shebang\n"),
+    # doc comments where statements may start, block comments elsewhere
+    (0.01, " %*! p(X, Y) desc\nArgs:\n- X: x %* - Y: *% y\n- Y:*% "),
+    (0.005, " %*! P *% "),
     (0.1, "\n"),
     (0.02, "\t"),
 ]

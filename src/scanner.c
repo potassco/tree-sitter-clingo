@@ -1,7 +1,3 @@
-#include <assert.h>
-#include <stdio.h>
-#include <string.h>
-
 #include "tree_sitter/parser.h"
 
 enum TokenType {
@@ -13,15 +9,21 @@ enum TokenType {
   DOC_ARGS,
   DOC_LPAREN,
   DOC_MINUS,
+  NEVER,
+  DOC_START,
 };
 
-typedef struct clingo_lexer_state {
-  bool enable_doc_minus;
-} clingo_lexer_state_t;
+static bool is_space(int32_t c) {
+  return c == ' ' || ('\t' <= c && c <= '\r');
+}
+
+static bool is_alnum(int32_t c) {
+  return ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z') ||
+         ('0' <= c && c <= '9') || c == '_' || c == '\'';
+}
 
 static void skip_whitespace(TSLexer *lexer, bool skip) {
-  while (lexer->lookahead == ' ' ||
-         ('\t' <= lexer->lookahead && lexer->lookahead <= '\r')) {
+  while (is_space(lexer->lookahead)) {
     lexer->advance(lexer, skip);
   }
 }
@@ -37,101 +39,121 @@ static bool match_string(TSLexer *lexer, const char *literal) {
   return true;
 }
 
-/**
- * Handles parsing of documentation comments and their fragments.
- *
- * This function attempts to match specific documentation-related tokens:
- * - DOC_LPAREN: Matches '(' if active.
- * - DOC_MINUS: Matches '-' if active.
- * - DOC_ARGS: Matches "Args:" at the start of a fragment if active.
- * - DOC_DESC: Matches a description stopping at '-' or "Args:".
- *
- * Returns true if a valid documentation token is found and sets
- * lexer->result_symbol accordingly.
- */
-static bool doc_comment(clingo_lexer_state_t *state, TSLexer *lexer,
-                        const bool *valid_symbols) {
-  if (lexer->lookahead == 0) {
+// Match `[_']*[a-z][A-Za-z0-9_']*` if upper is false and
+// `[_']*[A-Z][A-Za-z0-9_']*` otherwise.
+static bool match_name(TSLexer *lexer, bool upper) {
+  while (lexer->lookahead == '_' || lexer->lookahead == '\'') {
+    lexer->advance(lexer, false);
+  }
+  int32_t c = lexer->lookahead;
+  if (upper ? !('A' <= c && c <= 'Z') : !('a' <= c && c <= 'z')) {
     return false;
   }
-  // prefer `(` if active
-  if (valid_symbols[DOC_LPAREN]) {
-    if (lexer->lookahead == '(') {
-      lexer->advance(lexer, false);
-      lexer->result_symbol = DOC_LPAREN;
-      return true;
-    }
-  }
-  // prefer `-` if active
-  if (valid_symbols[DOC_MINUS] && state->enable_doc_minus &&
-      lexer->lookahead == '-') {
+  while (is_alnum(lexer->lookahead)) {
     lexer->advance(lexer, false);
-    lexer->result_symbol = DOC_MINUS;
+  }
+  return true;
+}
+
+// Match the rest of an argument item `- X:` after the minus.
+static bool match_doc_arg(TSLexer *lexer) {
+  while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+    lexer->advance(lexer, false);
+  }
+  if (!match_name(lexer, true)) {
+    return false;
+  }
+  while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+    lexer->advance(lexer, false);
+  }
+  return lexer->lookahead == ':';
+}
+
+/**
+ * Lex the tokens of documentation comments.
+ *
+ * Doc comments have the form
+ *
+ *   %*! pred(X, Y)
+ *   Description.
+ *
+ *   Args:
+ *   - X: description of X
+ *   - Y: description of Y
+ *   *%
+ *
+ * The tokens are
+ * - DOC_LPAREN: `(` after the predicate name,
+ * - DOC_ARGS: `Args:` at the start of a line,
+ * - DOC_MINUS: `-` at the start of a line followed by `X:`, and
+ * - DOC_DESC: free text up to the closing `*%` or one of the tokens above.
+ *
+ * Here "start of a line" also includes the start of the token, which always
+ * follows whitespace or the predicate. Like in clingo, nested block comments
+ * are part of the text and `Args:` or `- X:` inside them are ignored.
+ */
+static bool doc_comment(TSLexer *lexer, const bool *valid_symbols) {
+  if (valid_symbols[DOC_LPAREN] && lexer->lookahead == '(') {
+    lexer->advance(lexer, false);
+    lexer->result_symbol = DOC_LPAREN;
     return true;
   }
   bool empty = true;
-  if (valid_symbols[DOC_DESC]) {
-    while (true) {
-      if (lexer->lookahead == 0) {
-        return false;
-      }
-      // permit '-' at the start of a line
-      if (lexer->lookahead == '\n') {
-        state->enable_doc_minus = true;
-      } else if (lexer->lookahead != ' ' && lexer->lookahead != '\t' &&
-                 lexer->lookahead != '\r' && lexer->lookahead != '-') {
-        state->enable_doc_minus = false;
-      }
-
-      // try to match `Args:` if active; continue if it did not match
-      if (valid_symbols[DOC_ARGS] && lexer->lookahead == 'A') {
+  bool line_start = true;
+  int depth = 0;
+  lexer->result_symbol = DOC_DESC;
+  while (true) {
+    int32_t c = lexer->lookahead;
+    if (lexer->eof(lexer)) {
+      return false;
+    }
+    if (line_start && depth == 0 && c == '-' && valid_symbols[DOC_MINUS]) {
+      lexer->advance(lexer, false);
+      if (empty) {
         lexer->mark_end(lexer);
-        if (match_string(lexer, "Args:")) {
-          if (empty) {
-            // we just matched `Args:` at the start of the token
-            lexer->mark_end(lexer);
-            lexer->result_symbol = DOC_ARGS;
-            // permit '-' after 'Args:'
-            state->enable_doc_minus = true;
-            return true;
-          } else {
-            // we matched `Args:` but not at the start, so stop here
-            break;
-          }
-        } else {
-          empty = false;
-          continue;
+        if (match_doc_arg(lexer)) {
+          lexer->result_symbol = DOC_MINUS;
+          return true;
         }
+      } else if (match_doc_arg(lexer)) {
+        return true;
       }
-      // stop at `-` (for arguments) if active
-      // we can gobble the minus if we have not seen a newline
-      if (valid_symbols[DOC_MINUS] && state->enable_doc_minus &&
-          lexer->lookahead == '-') {
-        lexer->mark_end(lexer);
-        break;
+    } else if (line_start && depth == 0 && c == 'A' &&
+               valid_symbols[DOC_ARGS]) {
+      if (match_string(lexer, "Args:")) {
+        if (empty) {
+          lexer->mark_end(lexer);
+          lexer->result_symbol = DOC_ARGS;
+        }
+        return true;
       }
-      // stop at a closing block comment
-      if (lexer->lookahead == '*') {
-        lexer->mark_end(lexer);
+    } else if (c == '*') {
+      lexer->advance(lexer, false);
+      if (lexer->lookahead == '%') {
+        if (depth == 0) {
+          return !empty;
+        }
         lexer->advance(lexer, false);
-        // stop at closing block comment
-        if (lexer->lookahead == '%') {
-          break;
-        }
-        empty = false;
-        continue;
+        --depth;
       }
-      empty = false;
+    } else if (c == '%') {
+      lexer->advance(lexer, false);
+      if (lexer->lookahead == '*') {
+        lexer->advance(lexer, false);
+        ++depth;
+      }
+    } else {
       lexer->advance(lexer, false);
     }
-    lexer->result_symbol = DOC_DESC;
-  } else if (valid_symbols[DOC_ARGS] && match_string(lexer, "Args:")) {
+    // everything consumed so far belongs to the description
+    empty = false;
     lexer->mark_end(lexer);
-    lexer->result_symbol = DOC_ARGS;
-    state->enable_doc_minus = true;
-    return true;
+    if (c == '\n') {
+      line_start = true;
+    } else if (!is_space(c)) {
+      line_start = false;
+    }
   }
-  return !empty;
 }
 
 static bool consume_blockcomment(TSLexer *lexer) {
@@ -173,22 +195,34 @@ static bool consume_blockcomment(TSLexer *lexer) {
 
 bool tree_sitter_clingo_external_scanner_scan(void *payload, TSLexer *lexer,
                                               const bool *valid_symbols) {
-  if (valid_symbols[DOC_ARGS] || valid_symbols[DOC_LPAREN] ||
-      valid_symbols[DOC_MINUS] || valid_symbols[DOC_DESC]) {
-    return doc_comment(payload, lexer, valid_symbols);
+  // all symbols are valid during error recovery
+  bool recovery = valid_symbols[NEVER] && valid_symbols[DOC_DESC];
+
+  if (!recovery && (valid_symbols[DOC_ARGS] || valid_symbols[DOC_LPAREN] ||
+                    valid_symbols[DOC_MINUS] || valid_symbols[DOC_DESC])) {
+    return doc_comment(lexer, valid_symbols);
   }
 
   skip_whitespace(lexer, true);
 
   if (valid_symbols[BLOCK_COMMENT] && lexer->lookahead == '%') {
     lexer->advance(lexer, false);
-    if (lexer->lookahead == '*') {
+    if (lexer->lookahead != '*') {
+      return false;
+    }
+    lexer->advance(lexer, false);
+    // `%*!` followed by a predicate name starts a doc comment; everything
+    // else is a block comment
+    if (lexer->lookahead == '!' && valid_symbols[DOC_START]) {
       lexer->advance(lexer, false);
-      if (lexer->lookahead != '!') {
-        return consume_blockcomment(lexer);
+      lexer->mark_end(lexer);
+      skip_whitespace(lexer, false);
+      if (match_name(lexer, false)) {
+        lexer->result_symbol = DOC_START;
+        return true;
       }
     }
-    return false;
+    return consume_blockcomment(lexer);
   }
 
   if (valid_symbols[COLON] && lexer->lookahead == ':') {
@@ -219,34 +253,15 @@ bool tree_sitter_clingo_external_scanner_scan(void *payload, TSLexer *lexer,
   return false;
 }
 
-void *tree_sitter_clingo_external_scanner_create() {
-  clingo_lexer_state_t *s = malloc(sizeof(clingo_lexer_state_t));
-  memset(s, 0, sizeof(*s));
-  return s;
-}
+void *tree_sitter_clingo_external_scanner_create() { return NULL; }
 
-void tree_sitter_clingo_external_scanner_destroy(void *payload) {
-  free(payload);
-}
+void tree_sitter_clingo_external_scanner_destroy(void *payload) {}
 
 unsigned tree_sitter_clingo_external_scanner_serialize(void *payload,
                                                        char *buffer) {
-  assert(payload != NULL);
-  size_t n = sizeof(clingo_lexer_state_t);
-  assert(n <= TREE_SITTER_SERIALIZATION_BUFFER_SIZE);
-  memcpy(buffer, payload, n);
-  return n;
+  return 0;
 }
 
 void tree_sitter_clingo_external_scanner_deserialize(void *payload,
                                                      char const *buffer,
-                                                     unsigned length) {
-  assert(payload != NULL);
-  size_t n = sizeof(clingo_lexer_state_t);
-  if (n == length) {
-    assert(buffer != NULL);
-    memcpy(payload, buffer, n);
-  } else {
-    memset(payload, 0, n);
-  }
-}
+                                                     unsigned length) {}

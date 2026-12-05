@@ -887,6 +887,87 @@ p _x_ _p_x_
 8:0  - 8:2        "*%"
 
 ==================
+doc comments fallback and placement
+:cst
+==================
+
+%*!!!!!!!!!!*%
+%*! TODO: not a doc comment because of the variable *%
+%*! p(X) See Args: below.
+- a list item
+%* nested *% comment
+Args:
+- X: an argument
+  - with a nested list
+- Y
+*%
+#external a. %*! q *% [true]
+a :- %*! r(X) inside a rule *% b.
+
+---
+
+1:0   - 13:0    source_file
+1:0   - 1:14      block_comment `%*!!!!!!!!!!*%`
+2:0   - 2:54      block_comment `%*! TODO: not a doc comment because of the variable *%`
+3:0   - 10:2      doc_comment
+3:0   - 3:3         "%*!"
+3:4   - 3:9         predicate: doc_predicate
+3:4   - 3:5           name: identifier `p`
+3:5   - 3:6           "("
+3:6   - 3:7           variables: variables
+3:6   - 3:7             variable `X`
+3:7   - 3:8           ")"
+3:9   - 6:0         description: doc_desc
+3:9   - 3:26          `See Args: below.\n`
+4:9   - 4:14          `- a list item\n`
+5:9   - 5:21          `%* nested *% comment\n`
+6:0   - 10:0        arguments: doc_args
+6:0   - 6:5           "Args:"
+7:0   - 10:0          doc_arg
+7:0   - 7:1             "-"
+7:2   - 7:3             variable: variable `X`
+7:3   - 7:4             ":"
+7:5   - 10:0            description: doc_desc
+7:5   - 7:17              `an argument\n`
+8:5   - 8:23              `  - with a nested list\n`
+9:5   - 9:4               `- Y\n`
+10:0  - 10:2        "*%"
+11:0  - 11:28     external
+11:0  - 11:9        "#external"
+11:10 - 11:11       atom: symbolic_atom
+11:10 - 11:11         name: identifier `a`
+11:11 - 11:12       "."
+11:13 - 11:21       doc_comment
+11:13 - 11:16         "%*!"
+11:17 - 11:19         predicate: doc_predicate
+11:17 - 11:18           name: identifier `q`
+11:19 - 11:21         "*%"
+11:22 - 11:23       "["
+11:23 - 11:27       type: function
+11:23 - 11:27         name: identifier `true`
+11:27 - 11:28       "]"
+12:0  - 12:33     rule
+12:0  - 12:1        head: literal
+12:0  - 12:1          atom: symbolic_atom
+12:0  - 12:1            name: identifier `a`
+12:2  - 12:4        ":-"
+12:5  - 12:30       doc_comment
+12:5  - 12:8          "%*!"
+12:9  - 12:14         predicate: doc_predicate
+12:9  - 12:10           name: identifier `r`
+12:10 - 12:11           "("
+12:11 - 12:12           variables: variables
+12:11 - 12:12             variable `X`
+12:12 - 12:13           ")"
+12:14 - 12:28         description: doc_desc `inside a rule `
+12:28 - 12:30         "*%"
+12:31 - 12:32       body: body
+12:31 - 12:32         body_literal
+12:31 - 12:32           atom: symbolic_atom
+12:31 - 12:32             name: identifier `b`
+12:32 - 12:33       "."
+
+==================
 empty rule body
 :cst
 ==================

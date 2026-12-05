@@ -25,7 +25,7 @@ const variable_rgx = /[_']*[A-Z][A-Za-z0-9_']*/;
 module.exports = grammar({
   name: "clingo",
 
-  extras: ($) => [$.line_comment, $.block_comment, /\s/],
+  extras: ($) => [$.line_comment, $.block_comment, $.doc_comment, /\s/],
 
   word: ($) => $.identifier,
 
@@ -44,6 +44,7 @@ module.exports = grammar({
     $._doc_token_paren,
     $._doc_token_minus,
     $._never,
+    $._doc_start,
   ],
 
   // Note that the conflict below between signature and function in show statements
@@ -94,7 +95,7 @@ module.exports = grammar({
 
     doc_comment: ($) =>
       seq(
-        "%*!",
+        alias($._doc_start, "%*!"),
         ws_rgx,
         field("predicate", $.doc_predicate),
         // no doc_ws
@@ -141,7 +142,12 @@ module.exports = grammar({
 
     // NOTE: gobbles up trailing whitespace
     doc_args: ($) =>
-      seq(alias($._doc_token_args, "Args:"), ws_rgx, repeat($.doc_arg)),
+      seq(
+        alias($._doc_token_args, "Args:"),
+        ws_rgx,
+        optional(field("description", $.doc_desc)),
+        repeat($.doc_arg),
+      ),
     // NOTE: gobbles up trailing whitespace
     doc_arg: ($) =>
       seq(
@@ -1009,7 +1015,6 @@ module.exports = grammar({
 
     statement: ($) =>
       choice(
-        $.doc_comment,
         $.rule,
         $.integrity_constraint,
         $.weak_constraint,

@@ -43,7 +43,12 @@
       "type": "SEQ",
       "members": [
         {
-          "type": "STRING",
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_doc_start"
+          },
+          "named": false,
           "value": "%*!"
         },
         {
@@ -278,6 +283,22 @@
             "type": "PATTERN",
             "value": "[\\s\\r\\n]*"
           }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "description",
+              "content": {
+                "type": "SYMBOL",
+                "name": "doc_desc"
+              }
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         },
         {
           "type": "REPEAT",
@@ -5654,10 +5675,6 @@
       "members": [
         {
           "type": "SYMBOL",
-          "name": "doc_comment"
-        },
-        {
-          "type": "SYMBOL",
           "name": "rule"
         },
         {
@@ -5757,6 +5774,10 @@
       "name": "block_comment"
     },
     {
+      "type": "SYMBOL",
+      "name": "doc_comment"
+    },
+    {
       "type": "PATTERN",
       "value": "\\s"
     }
@@ -5804,6 +5825,10 @@
     {
       "type": "SYMBOL",
       "name": "_never"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_doc_start"
     }
   ],
   "inline": [

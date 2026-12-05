@@ -70,10 +70,6 @@
         "named": true
       },
       {
-        "type": "doc_comment",
-        "named": true
-      },
-      {
         "type": "edge",
         "named": true
       },
@@ -724,7 +720,18 @@
   {
     "type": "doc_args",
     "named": true,
-    "fields": {},
+    "fields": {
+      "description": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "doc_desc",
+            "named": true
+          }
+        ]
+      }
+    },
     "children": {
       "multiple": true,
       "required": false,
@@ -739,6 +746,7 @@
   {
     "type": "doc_comment",
     "named": true,
+    "extra": true,
     "fields": {
       "arguments": {
         "multiple": false,
