@@ -27,6 +27,13 @@ module.exports = grammar({
 
   extras: ($) => [$.line_comment, $.block_comment, /\s/],
 
+  word: ($) => $.identifier,
+
+  // `not` is a keyword everywhere in clingo
+  reserved: {
+    global: (_) => ["not"],
+  },
+
   externals: ($) => [
     $.empty_pool_item_first,
     $.empty_pool_item,
@@ -36,6 +43,7 @@ module.exports = grammar({
     $._doc_token_args,
     $._doc_token_paren,
     $._doc_token_minus,
+    $._never,
   ],
 
   // Note that the conflict below between signature and function in show statements
@@ -53,7 +61,6 @@ module.exports = grammar({
     $._colon_body,
     $._disjunction_element_sep,
     $._optimize_tuple,
-    $._theory_definitions,
     // these rules  should be inlined as well, but
     // cannot be due to bug:
     // https://github.com/tree-sitter/tree-sitter/issues/2299
@@ -78,11 +85,12 @@ module.exports = grammar({
   ],
 
   rules: {
-    source_file: ($) => repeat($.statement),
+    source_file: ($) => repeat(choice($.statement, $._invalid)),
 
     // comments
 
-    line_comment: (_) => token(choice(/%[^*\n\r][^\n\r]*/, "%")),
+    line_comment: (_) =>
+      token(choice(/%[^*\n\r][^\n\r]*/, "%", /#![^\n\r]*/)),
 
     doc_comment: ($) =>
       seq(
@@ -179,11 +187,26 @@ module.exports = grammar({
         ),
       ),
 
+    const_fstring: ($) =>
+      seq(
+        'f"',
+        repeat(
+          choice(
+            alias($._fstring_fragment, $.string_fragment),
+            alias($._fstring_escape, $.escape_sequence),
+            alias($.const_fstring_field, $.fstring_field),
+          ),
+        ),
+        '"',
+      ),
+
     _string_fragment: (_) => token.immediate(prec(1, /[^"\\\x00]+/)),
     _fstring_fragment: (_) => token.immediate(prec(1, /[^{}"\\\x00]+/)),
 
-    _string_escape: (_) => token.immediate(/\\[n"\\]/),
-    _fstring_escape: (_) => token.immediate(/\\[n"\\]|\{\{|\}\}/),
+    _string_escape: (_) =>
+      token.immediate(/\\([ntr"\\]|u\{[0-9A-Fa-f]{1,6}\})/),
+    _fstring_escape: (_) =>
+      token.immediate(/\\([ntr"\\]|u\{[0-9A-Fa-f]{1,6}\})|\{\{|\}\}/),
 
     // NOTE: We use immediate tokens here to prevent extra parsing between spec
     // elements. This grammare permits a bit more whitespace before accessors,
@@ -203,10 +226,12 @@ module.exports = grammar({
     fstring_conversion: (_) => seq(/!/, token.immediate(/[rs]?/)),
     // NOTE: We match align and fill together becase the scanner does not
     // support lookahead.
-    fstring_align: (_) => token.immediate(/[^\n\x00]?[<>=^]/),
+    // NOTE: The precedence makes sure that a space used as fill character
+    // is not taken for a sign.
+    fstring_align: (_) => token.immediate(prec(1, /[^\n\x00]?[<>=^]/)),
     fstring_sign: (_) => token.immediate(/[-+ ]/),
     fstring_alternate: (_) => token.immediate(/#/),
-    fstring_width: (_) => token.immediate(/(0|[1-9][0-9]*)/),
+    fstring_width: (_) => token.immediate(/[0-9]+/),
     fstring_grouping: (_) => token.immediate(/[,_]/),
     fstring_type: (_) => token.immediate(/[bcdoxXns]/),
 
@@ -231,6 +256,16 @@ module.exports = grammar({
         token.immediate("}"),
       ),
 
+    const_fstring_field: ($) =>
+      seq(
+        "{",
+        $._const_term,
+        optional($.fstring_accessor),
+        optional($.fstring_conversion),
+        optional($.fstring_spec),
+        token.immediate("}"),
+      ),
+
     supremum: (_) => token(choice("#sup", "#supremum")),
 
     infimum: (_) => token(choice("#inf", "#infimum")),
@@ -238,10 +273,12 @@ module.exports = grammar({
     number: (_) =>
       token(
         choice(
-          choice("0", /([1-9][0-9]*)/),
-          token(seq("0x", /([0-9A-Fa-f]+)/)),
-          token(seq("0o", /([1-7]+)/)),
-          token(seq("0b", /([0-1]+)/)),
+          "0",
+          /[1-9][0-9]*/,
+          /[1-9][0-9]{0,2}('[0-9]{3})+/,
+          /0x[0-9A-Fa-f]+/,
+          /0o[0-7]+/,
+          /0b[01]+/,
         ),
       ),
 
@@ -255,6 +292,7 @@ module.exports = grammar({
         $.supremum,
         $.number,
         $.string,
+        alias($.const_fstring, $.fstring),
         alias($.const_binary_operation, $.binary_operation),
         alias($.const_unary_operation, $.unary_operation),
         alias($.const_abs, $.abs),
@@ -265,20 +303,20 @@ module.exports = grammar({
     const_binary_operation: ($) =>
       choice(
         binary_expression(1, $._const_term, "^", $._const_term),
-        binary_expression(1, $._const_term, "?", $._const_term),
-        binary_expression(1, $._const_term, "&", $._const_term),
-        binary_expression(2, $._const_term, "+", $._const_term),
-        binary_expression(2, $._const_term, "-", $._const_term),
-        binary_expression(3, $._const_term, "*", $._const_term),
-        binary_expression(3, $._const_term, "/", $._const_term),
-        binary_expression(3, $._const_term, "\\", $._const_term),
-        binary_expression(-5, $._const_term, "**", $._const_term),
+        binary_expression(2, $._const_term, "?", $._const_term),
+        binary_expression(3, $._const_term, "&", $._const_term),
+        binary_expression(4, $._const_term, "+", $._const_term),
+        binary_expression(4, $._const_term, "-", $._const_term),
+        binary_expression(5, $._const_term, "*", $._const_term),
+        binary_expression(5, $._const_term, "/", $._const_term),
+        binary_expression(5, $._const_term, "\\", $._const_term),
+        binary_expression(-7, $._const_term, "**", $._const_term),
       ),
 
     const_unary_operation: ($) =>
       choice(
-        unary_expression(4, "-", $._const_term),
-        unary_expression(4, "~", $._const_term),
+        unary_expression(6, "-", $._const_term),
+        unary_expression(6, "~", $._const_term),
       ),
 
     const_abs: ($) => seq("|", $._const_term, "|"),
@@ -310,25 +348,25 @@ module.exports = grammar({
 
     const_tuple: ($) => seq("(", optional($._const_tuple_item), ")"),
 
-    // based off of clingox.ast operator prec and assoc. values
+    // operator precedence and associativity as in clingo 6
     binary_operation: ($) =>
       choice(
         binary_expression(0, $.term, "..", $.term),
         binary_expression(1, $.term, "^", $.term),
-        binary_expression(1, $.term, "?", $.term),
-        binary_expression(1, $.term, "&", $.term),
-        binary_expression(2, $.term, "+", $.term),
-        binary_expression(2, $.term, "-", $.term),
-        binary_expression(3, $.term, "*", $.term),
-        binary_expression(3, $.term, "/", $.term),
-        binary_expression(3, $.term, "\\", $.term),
-        binary_expression(-5, $.term, "**", $.term),
+        binary_expression(2, $.term, "?", $.term),
+        binary_expression(3, $.term, "&", $.term),
+        binary_expression(4, $.term, "+", $.term),
+        binary_expression(4, $.term, "-", $.term),
+        binary_expression(5, $.term, "*", $.term),
+        binary_expression(5, $.term, "/", $.term),
+        binary_expression(5, $.term, "\\", $.term),
+        binary_expression(-7, $.term, "**", $.term),
       ),
 
     unary_operation: ($) =>
       choice(
-        unary_expression(4, "-", $.term),
-        unary_expression(4, "~", $.term),
+        unary_expression(6, "-", $.term),
+        unary_expression(6, "~", $.term),
       ),
 
     abs: ($) => seq("|", $.term, repeat(seq(";", $.term)), "|"),
@@ -503,7 +541,7 @@ module.exports = grammar({
     // so we leave things as is for now.
     symbolic_atom: ($) => seq($.atom_identifier, optional($._arg_pool)),
 
-    relation: (_) => choice("=", ">", "<", ">=", "<=", "!=", "<>"),
+    relation: (_) => choice("=", "==", ">", "<", ">=", "<=", "!=", "<>"),
 
     comparison: ($) =>
       seq($.term, $.relation, $.term, repeat(seq($.relation, $.term))),
@@ -603,18 +641,20 @@ module.exports = grammar({
       ),
 
     body_literal: ($) =>
-      seq(
-        optional(field("sign", $.literal_sign)),
-        field(
-          "atom",
-          choice(
-            $.set_aggregate,
-            $.body_aggregate,
-            $.sort_aggregate,
-            $.theory_atom,
-            $.simple_atom,
+      choice(
+        seq(
+          optional(field("sign", $.literal_sign)),
+          field(
+            "atom",
+            choice(
+              $.set_aggregate,
+              $.body_aggregate,
+              $.theory_atom,
+              $.simple_atom,
+            ),
           ),
         ),
+        field("atom", $.sort_aggregate),
       ),
 
     _body_literal_sep: ($) =>
@@ -704,7 +744,7 @@ module.exports = grammar({
     rule: ($) =>
       seq(
         field("head", $.head),
-        optional(seq(":-", field("body", $.body))),
+        optional(seq(":-", optional(field("body", $.body)))),
         ".",
       ),
 
@@ -810,6 +850,22 @@ module.exports = grammar({
         field("name", $.identifier),
         "=",
         field("value", $._const_term),
+        ".",
+        optional(seq("[", field("type", $.const_type), "]")),
+      ),
+
+    program_part: ($) =>
+      seq(field("name", $.identifier), optional($._const_arg_pool)),
+
+    parts: ($) =>
+      seq(
+        "#parts",
+        optional(
+          seq(
+            field("part", $.program_part),
+            repeat(seq(",", field("part", $.program_part))),
+          ),
+        ),
         ".",
         optional(seq("[", field("type", $.const_type), "]")),
       ),
@@ -923,28 +979,33 @@ module.exports = grammar({
         field("atom_type", $.theory_atom_type),
       ),
 
-    _theory_definitions: ($) =>
-      choice(
-        seq(
-          $.theory_atom_definition,
-          repeat(seq(";", $.theory_atom_definition)),
-        ),
-        seq(
-          $.theory_term_definition,
-          repeat(seq(";", $.theory_term_definition)),
-          repeat(seq(";", $.theory_atom_definition)),
-        ),
-      ),
-
     theory: ($) =>
       seq(
         "#theory",
         field("name", $.identifier),
         "{",
-        optional($._theory_definitions),
+        repeat(seq($.theory_term_definition, ";")),
+        choice(
+          $.theory_term_definition,
+          seq(
+            optional(";"),
+            optional(
+              seq(
+                $.theory_atom_definition,
+                repeat(seq(";", $.theory_atom_definition)),
+              ),
+            ),
+          ),
+        ),
         "}",
         ".",
       ),
+
+    // clingo lexes `#` followed by letters, digits, and underscores as one
+    // token; unknown keywords like `#showa` are errors. The scanner never
+    // produces `_never`, so this rule cannot match.
+    _unknown_keyword: (_) => token(/#[a-zA-Z0-9_]+/),
+    _invalid: ($) => seq($._unknown_keyword, $._never),
 
     statement: ($) =>
       choice(
@@ -963,6 +1024,7 @@ module.exports = grammar({
         $.project_signature,
         $.project_atom,
         $.const,
+        $.parts,
         $.script,
         $.include,
         $.program,

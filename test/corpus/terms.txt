@@ -449,6 +449,7 @@ projection
 p(*,f(*),(*,)).
 
 ---
+
 1:0  - 2:0    source_file
 1:0  - 1:15     rule
 1:0  - 1:14       head: literal
@@ -476,3 +477,192 @@ p(*,f(*),(*,)).
 1:12 - 1:13               ")"
 1:13 - 1:14           ")"
 1:14 - 1:15       "."
+
+==================
+number formats
+:cst
+==================
+
+p(0o10,0o0,0o777,1'000,12'345'678).
+
+---
+
+1:0  - 2:0    source_file
+1:0  - 1:35     rule
+1:0  - 1:34       head: literal
+1:0  - 1:34         atom: symbolic_atom
+1:0  - 1:1            name: identifier `p`
+1:1  - 1:2            "("
+1:2  - 1:33           arguments: terms
+1:2  - 1:6              number `0o10`
+1:6  - 1:7              ","
+1:7  - 1:10             number `0o0`
+1:10 - 1:11             ","
+1:11 - 1:16             number `0o777`
+1:16 - 1:17             ","
+1:17 - 1:22             number `1'000`
+1:22 - 1:23             ","
+1:23 - 1:33             number `12'345'678`
+1:33 - 1:34           ")"
+1:34 - 1:35       "."
+
+==================
+invalid octal number
+:error
+==================
+
+p(0o8).
+
+---
+
+
+
+==================
+invalid digit grouping
+:error
+==================
+
+p(1'00).
+
+---
+
+
+
+==================
+string escapes
+:cst
+==================
+
+p("\t\r\n\"\\\u{48}").
+
+---
+
+1:0  - 2:0    source_file
+1:0  - 1:22     rule
+1:0  - 1:21       head: literal
+1:0  - 1:21         atom: symbolic_atom
+1:0  - 1:1            name: identifier `p`
+1:1  - 1:2            "("
+1:2  - 1:20           arguments: terms
+1:2  - 1:20             string
+1:2  - 1:3                "\""
+1:3  - 1:5                escape_sequence `\\t`
+1:5  - 1:7                escape_sequence `\\r`
+1:7  - 1:9                escape_sequence `\\n`
+1:9  - 1:11               escape_sequence `\\\"`
+1:11 - 1:13               escape_sequence `\\\\`
+1:13 - 1:19               escape_sequence `\\u{48}`
+1:19 - 1:20               "\""
+1:20 - 1:21           ")"
+1:21 - 1:22       "."
+
+==================
+invalid string escape
+:error
+==================
+
+p("\u{}").
+
+---
+
+
+
+==================
+f-string format specifications
+:cst
+==================
+
+p(f"{X: <5}{X:05}{X[0]!r:x^+#010_x}").
+
+---
+
+1:0  - 2:0    source_file
+1:0  - 1:38     rule
+1:0  - 1:37       head: literal
+1:0  - 1:37         atom: symbolic_atom
+1:0  - 1:1            name: identifier `p`
+1:1  - 1:2            "("
+1:2  - 1:36           arguments: terms
+1:2  - 1:36             fstring
+1:2  - 1:4                "f\""
+1:4  - 1:11               fstring_field
+1:4  - 1:5                  "{"
+1:5  - 1:6                  variable `X`
+1:6  - 1:10                 fstring_spec
+1:7  - 1:9                    fstring_align ` <`
+1:9  - 1:10                   fstring_width `5`
+1:10 - 1:11                 "}"
+1:11 - 1:17               fstring_field
+1:11 - 1:12                 "{"
+1:12 - 1:13                 variable `X`
+1:13 - 1:16                 fstring_spec
+1:14 - 1:16                   fstring_width `05`
+1:16 - 1:17                 "}"
+1:17 - 1:35               fstring_field
+1:17 - 1:18                 "{"
+1:18 - 1:19                 variable `X`
+1:19 - 1:22                 fstring_accessor
+1:20 - 1:21                   number `0`
+1:22 - 1:24                 fstring_conversion `!r`
+1:24 - 1:34                 fstring_spec
+1:25 - 1:27                   fstring_align `x^`
+1:27 - 1:28                   fstring_sign `+`
+1:28 - 1:29                   fstring_alternate `#`
+1:29 - 1:32                   fstring_width `010`
+1:32 - 1:33                   fstring_grouping `_`
+1:33 - 1:34                   fstring_type `x`
+1:34 - 1:35                 "}"
+1:35 - 1:36               "\""
+1:36 - 1:37           ")"
+1:37 - 1:38       "."
+
+==================
+bitwise operator precedence
+:cst
+==================
+
+p(1^2?3&4,1&2?3^4).
+
+---
+
+1:0  - 2:0    source_file
+1:0  - 1:19     rule
+1:0  - 1:18       head: literal
+1:0  - 1:18         atom: symbolic_atom
+1:0  - 1:1            name: identifier `p`
+1:1  - 1:2            "("
+1:2  - 1:17           arguments: terms
+1:2  - 1:9              binary_operation
+1:2  - 1:3                left: number `1`
+1:3  - 1:4                "^"
+1:4  - 1:9                right: binary_operation
+1:4  - 1:5                  left: number `2`
+1:5  - 1:6                  "?"
+1:6  - 1:9                  right: binary_operation
+1:6  - 1:7                    left: number `3`
+1:7  - 1:8                    "&"
+1:8  - 1:9                    right: number `4`
+1:9  - 1:10             ","
+1:10 - 1:17             binary_operation
+1:10 - 1:15               left: binary_operation
+1:10 - 1:13                 left: binary_operation
+1:10 - 1:11                   left: number `1`
+1:11 - 1:12                   "&"
+1:12 - 1:13                   right: number `2`
+1:13 - 1:14                 "?"
+1:14 - 1:15                 right: number `3`
+1:15 - 1:16               "^"
+1:16 - 1:17               right: number `4`
+1:17 - 1:18           ")"
+1:18 - 1:19       "."
+
+==================
+not is a keyword
+:error
+==================
+
+p(not).
+
+---
+
+

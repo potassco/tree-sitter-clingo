@@ -461,3 +461,70 @@ theory definition
 10:57 - 10:60         atom_type: theory_atom_type `any`
 11:0  - 11:1        "}"
 11:1  - 11:2        "."
+
+==================
+theory definition separators
+:cst
+==================
+
+#theory t{s{}; ; &a/0: s, any}.
+#theory t{;}.
+#theory t{s{}; t{}}.
+
+---
+
+1:0  - 4:0    source_file
+1:0  - 1:31     theory
+1:0  - 1:7        "#theory"
+1:8  - 1:9        name: identifier `t`
+1:9  - 1:10       "{"
+1:10 - 1:13       theory_term_definition
+1:10 - 1:11         name: identifier `s`
+1:11 - 1:12         "{"
+1:12 - 1:13         "}"
+1:13 - 1:14       ";"
+1:15 - 1:16       ";"
+1:17 - 1:29       theory_atom_definition
+1:17 - 1:18         "&"
+1:18 - 1:19         name: identifier `a`
+1:19 - 1:20         "/"
+1:20 - 1:21         arity: number `0`
+1:21 - 1:22         ":"
+1:23 - 1:24         theory_term_name: identifier `s`
+1:24 - 1:25         ","
+1:26 - 1:29         atom_type: theory_atom_type `any`
+1:29 - 1:30       "}"
+1:30 - 1:31       "."
+2:0  - 2:13     theory
+2:0  - 2:7        "#theory"
+2:8  - 2:9        name: identifier `t`
+2:9  - 2:10       "{"
+2:10 - 2:11       ";"
+2:11 - 2:12       "}"
+2:12 - 2:13       "."
+3:0  - 3:20     theory
+3:0  - 3:7        "#theory"
+3:8  - 3:9        name: identifier `t`
+3:9  - 3:10       "{"
+3:10 - 3:13       theory_term_definition
+3:10 - 3:11         name: identifier `s`
+3:11 - 3:12         "{"
+3:12 - 3:13         "}"
+3:13 - 3:14       ";"
+3:15 - 3:18       theory_term_definition
+3:15 - 3:16         name: identifier `t`
+3:16 - 3:17         "{"
+3:17 - 3:18         "}"
+3:18 - 3:19       "}"
+3:19 - 3:20       "."
+
+==================
+theory definition separator after atoms
+:error
+==================
+
+#theory t{&a/0: s, any;}.
+
+---
+
+

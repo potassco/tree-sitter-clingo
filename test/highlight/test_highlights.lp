@@ -141,6 +141,12 @@ not not a.
 %         ^ module
 %             ^ constant.macro
 
+#parts acid(1).
+%  ^ keyword
+
+:- X == Y.
+%    ^ operator
+
 #script (python)
 % <- keyword
 %          ^ keyword

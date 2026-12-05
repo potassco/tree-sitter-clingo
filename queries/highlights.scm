@@ -39,6 +39,7 @@
  "#end"
  "#theory"
  "#program"
+ "#parts"
  ] @keyword
 
 (theory 

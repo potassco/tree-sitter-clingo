@@ -102,6 +102,10 @@
         "named": true
       },
       {
+        "type": "parts",
+        "named": true
+      },
+      {
         "type": "program",
         "named": true
       },
@@ -616,6 +620,10 @@
             "named": true
           },
           {
+            "type": "fstring",
+            "named": true
+          },
+          {
             "type": "function",
             "named": true
           },
@@ -1012,11 +1020,6 @@
     }
   },
   {
-    "type": "fstring_width",
-    "named": true,
-    "fields": {}
-  },
-  {
     "type": "function",
     "named": true,
     "fields": {
@@ -1372,6 +1375,32 @@
     }
   },
   {
+    "type": "parts",
+    "named": true,
+    "fields": {
+      "part": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "program_part",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "const_type",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "program",
     "named": true,
     "fields": {
@@ -1391,6 +1420,32 @@
         "types": [
           {
             "type": "parameters",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "program_part",
+    "named": true,
+    "fields": {
+      "arguments": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "terms",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
             "named": true
           }
         ]
@@ -2265,6 +2320,10 @@
           "named": true
         },
         {
+          "type": "fstring",
+          "named": true
+        },
+        {
           "type": "function",
           "named": true
         },
@@ -2482,6 +2541,10 @@
     "named": false
   },
   {
+    "type": "#parts",
+    "named": false
+  },
+  {
     "type": "#program",
     "named": false
   },
@@ -2587,6 +2650,10 @@
   },
   {
     "type": "=",
+    "named": false
+  },
+  {
+    "type": "==",
     "named": false
   },
   {
@@ -2696,6 +2763,10 @@
   },
   {
     "type": "fstring_type",
+    "named": true
+  },
+  {
+    "type": "fstring_width",
     "named": true
   },
   {

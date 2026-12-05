@@ -18,3 +18,6 @@ node_modules
 auto-save-list
 tramp
 .\#*
+
+# Python virtual environments
+.venv/
