@@ -2528,7 +2528,7 @@
           },
           {
             "type": "PATTERN",
-            "value": ":[/!<=>+\\-*\\\\?&@|:;~\\^\\.]{2,}"
+            "value": ":[/!<=>+\\-*\\\\?&@|:;~\\^\\.][/!<=>+\\-*\\\\?&@|:;~\\^\\.]+"
           }
         ]
       }
@@ -3312,6 +3312,36 @@
         }
       ]
     },
+    "_theory_condition": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_theory_colon"
+          },
+          "named": false,
+          "value": ":"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "condition",
+              "content": {
+                "type": "SYMBOL",
+                "name": "condition"
+              }
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        }
+      ]
+    },
     "theory_element": {
       "type": "CHOICE",
       "members": [
@@ -3331,7 +3361,7 @@
               "members": [
                 {
                   "type": "SYMBOL",
-                  "name": "_condition"
+                  "name": "_theory_condition"
                 },
                 {
                   "type": "BLANK"
@@ -3342,7 +3372,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_condition"
+          "name": "_theory_condition"
         }
       ]
     },
@@ -5601,6 +5631,19 @@
         }
       ]
     },
+    "_theory_definition": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "theory_term_definition"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "theory_atom_definition"
+        }
+      ]
+    },
     "theory": {
       "type": "SEQ",
       "members": [
@@ -5621,77 +5664,35 @@
           "value": "{"
         },
         {
-          "type": "REPEAT",
-          "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "theory_term_definition"
-              },
-              {
-                "type": "STRING",
-                "value": ";"
-              }
-            ]
-          }
-        },
-        {
           "type": "CHOICE",
           "members": [
-            {
-              "type": "SYMBOL",
-              "name": "theory_term_definition"
-            },
             {
               "type": "SEQ",
               "members": [
                 {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "STRING",
-                      "value": ";"
-                    },
-                    {
-                      "type": "BLANK"
-                    }
-                  ]
+                  "type": "SYMBOL",
+                  "name": "_theory_definition"
                 },
                 {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "SEQ",
-                      "members": [
-                        {
-                          "type": "SYMBOL",
-                          "name": "theory_atom_definition"
-                        },
-                        {
-                          "type": "REPEAT",
-                          "content": {
-                            "type": "SEQ",
-                            "members": [
-                              {
-                                "type": "STRING",
-                                "value": ";"
-                              },
-                              {
-                                "type": "SYMBOL",
-                                "name": "theory_atom_definition"
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "type": "BLANK"
-                    }
-                  ]
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SEQ",
+                    "members": [
+                      {
+                        "type": "STRING",
+                        "value": ";"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "_theory_definition"
+                      }
+                    ]
+                  }
                 }
               ]
+            },
+            {
+              "type": "BLANK"
             }
           ]
         },
@@ -5888,12 +5889,17 @@
     {
       "type": "SYMBOL",
       "name": "_doc_ws"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_theory_colon"
     }
   ],
   "inline": [
     "atom_identifier",
     "_const_tuple_item",
     "_theory_operator",
+    "_theory_definition",
     "_condition",
     "_body_literal_sep",
     "_colon_body",

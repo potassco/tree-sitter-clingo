@@ -45,6 +45,7 @@ module.exports = grammar({
     $._never,
     $._doc_start,
     $._doc_ws,
+    $._theory_colon,
   ],
 
   // Note that the conflict below between signature and function in show statements
@@ -57,6 +58,7 @@ module.exports = grammar({
     $.atom_identifier,
     $._const_tuple_item,
     $._theory_operator,
+    $._theory_definition,
     $._condition,
     $._body_literal_sep,
     $._colon_body,
@@ -474,7 +476,7 @@ module.exports = grammar({
           /[/!<=>+\-*\\?&@|~\^]/,
           /[/!<=>+\-*\\?&@|;~\^\.][/!<=>+\-*\\?&@|:;~\^\.]+/,
           /:[/!<=>+*\\?&@|:;~\^\.]/,
-          /:[/!<=>+\-*\\?&@|:;~\^\.]{2,}/,
+          /:[/!<=>+\-*\\?&@|:;~\^\.][/!<=>+\-*\\?&@|:;~\^\.]+/,
         ),
       ),
 
@@ -596,10 +598,21 @@ module.exports = grammar({
 
     // theory atoms
 
+    // in theory atoms, a colon followed by operator characters is a theory
+    // operator
+    _theory_condition: ($) =>
+      seq(
+        alias($._theory_colon, ":"),
+        optional(field("condition", $.condition)),
+      ),
+
     theory_element: ($) =>
       choice(
-        seq(field("theory_terms", $.theory_terms), optional($._condition)),
-        $._condition,
+        seq(
+          field("theory_terms", $.theory_terms),
+          optional($._theory_condition),
+        ),
+        $._theory_condition,
       ),
 
     theory_elements: ($) =>
@@ -985,22 +998,19 @@ module.exports = grammar({
         field("atom_type", $.theory_atom_type),
       ),
 
+    _theory_definition: ($) =>
+      choice($.theory_term_definition, $.theory_atom_definition),
+
     theory: ($) =>
       seq(
         "#theory",
         field("name", $.identifier),
         "{",
-        repeat(seq($.theory_term_definition, ";")),
-        choice(
-          $.theory_term_definition,
+        // term and atom definitions can be given in any order
+        optional(
           seq(
-            optional(";"),
-            optional(
-              seq(
-                $.theory_atom_definition,
-                repeat(seq(";", $.theory_atom_definition)),
-              ),
-            ),
+            $._theory_definition,
+            repeat(seq(";", $._theory_definition)),
           ),
         ),
         "}",

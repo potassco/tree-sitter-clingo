@@ -1115,3 +1115,23 @@ a. #! comment
 2:0  - 2:1            name: identifier `a`
 2:1  - 2:2        "."
 2:3  - 2:13     line_comment `#! comment`
+
+==================
+colon tilde in condition
+:error
+==================
+
+{a:~b}.
+
+---
+
+
+
+==================
+const with double equals
+:error
+==================
+
+#const x==6.
+
+---

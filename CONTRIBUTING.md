@@ -15,8 +15,8 @@ This file contains instructions that will help you to make a contribution.
 
 The grammar follows the parser of clingo 6. The script `scripts/fuzz.py`
 generates random programs and mutants of them and checks that tree-sitter and
-`clingo --mode=parse` accept the same programs and build the same operator
-structure. It uses the program generator of clingo's own parser fuzzer
+`clingo --mode=parse` accept the same programs, split them into the same
+tokens, and build the same operator structure. It uses the program generator of clingo's own parser fuzzer
 (`fuzz/parse.py` in the clingo repository) and needs the Python packages
 `tree-sitter` and `tree-sitter-clingo` built from this repository:
 
@@ -33,9 +33,7 @@ script:
 * projections like `p(*)` are accepted in all terms, while clingo only permits
   them in body atoms and conditions;
 * f-string format specifications like `{X:,x}` are not checked;
-* arities and theory operator priorities are not range checked;
-* `;;` without a space between theory term and atom definitions is accepted,
-  while clingo reads it as a theory operator.
+* arities and theory operator priorities are not range checked.
 
 ## License
 

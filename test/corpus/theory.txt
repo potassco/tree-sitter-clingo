@@ -463,60 +463,96 @@ theory definition
 11:1  - 11:2        "."
 
 ==================
-theory definition separators
+theory definition order
 :cst
 ==================
 
-#theory t{s{}; ; &a/0: s, any}.
-#theory t{;}.
-#theory t{s{}; t{}}.
+#theory t{&a/0: s, any; s{}; &b/0: s, any}.
+#theory t{}.
 
 ---
 
-1:0  - 4:0    source_file
-1:0  - 1:31     theory
+1:0  - 3:0    source_file
+1:0  - 1:43     theory
 1:0  - 1:7        "#theory"
 1:8  - 1:9        name: identifier `t`
 1:9  - 1:10       "{"
-1:10 - 1:13       theory_term_definition
-1:10 - 1:11         name: identifier `s`
-1:11 - 1:12         "{"
-1:12 - 1:13         "}"
-1:13 - 1:14       ";"
-1:15 - 1:16       ";"
-1:17 - 1:29       theory_atom_definition
-1:17 - 1:18         "&"
-1:18 - 1:19         name: identifier `a`
-1:19 - 1:20         "/"
-1:20 - 1:21         arity: number `0`
-1:21 - 1:22         ":"
-1:23 - 1:24         theory_term_name: identifier `s`
-1:24 - 1:25         ","
-1:26 - 1:29         atom_type: theory_atom_type `any`
-1:29 - 1:30       "}"
-1:30 - 1:31       "."
-2:0  - 2:13     theory
+1:10 - 1:22       theory_atom_definition
+1:10 - 1:11         "&"
+1:11 - 1:12         name: identifier `a`
+1:12 - 1:13         "/"
+1:13 - 1:14         arity: number `0`
+1:14 - 1:15         ":"
+1:16 - 1:17         theory_term_name: identifier `s`
+1:17 - 1:18         ","
+1:19 - 1:22         atom_type: theory_atom_type `any`
+1:22 - 1:23       ";"
+1:24 - 1:27       theory_term_definition
+1:24 - 1:25         name: identifier `s`
+1:25 - 1:26         "{"
+1:26 - 1:27         "}"
+1:27 - 1:28       ";"
+1:29 - 1:41       theory_atom_definition
+1:29 - 1:30         "&"
+1:30 - 1:31         name: identifier `b`
+1:31 - 1:32         "/"
+1:32 - 1:33         arity: number `0`
+1:33 - 1:34         ":"
+1:35 - 1:36         theory_term_name: identifier `s`
+1:36 - 1:37         ","
+1:38 - 1:41         atom_type: theory_atom_type `any`
+1:41 - 1:42       "}"
+1:42 - 1:43       "."
+2:0  - 2:12     theory
 2:0  - 2:7        "#theory"
 2:8  - 2:9        name: identifier `t`
 2:9  - 2:10       "{"
-2:10 - 2:11       ";"
-2:11 - 2:12       "}"
-2:12 - 2:13       "."
-3:0  - 3:20     theory
-3:0  - 3:7        "#theory"
-3:8  - 3:9        name: identifier `t`
-3:9  - 3:10       "{"
-3:10 - 3:13       theory_term_definition
-3:10 - 3:11         name: identifier `s`
-3:11 - 3:12         "{"
-3:12 - 3:13         "}"
-3:13 - 3:14       ";"
-3:15 - 3:18       theory_term_definition
-3:15 - 3:16         name: identifier `t`
-3:16 - 3:17         "{"
-3:17 - 3:18         "}"
-3:18 - 3:19       "}"
-3:19 - 3:20       "."
+2:10 - 2:11       "}"
+2:11 - 2:12       "."
+
+==================
+theory definition empty separators
+:error
+==================
+
+#theory t{s{}; ; &a/0: s, any}.
+
+---
+
+
+
+==================
+theory definition leading separator
+:error
+==================
+
+#theory t{;}.
+
+---
+
+
+
+==================
+theory definition separator after terms
+:error
+==================
+
+#theory t{s{};}.
+
+---
+
+
+
+==================
+theory definition double separator
+:error
+==================
+
+#theory t{s{};;&a/0: s, any}.
+
+---
+
+
 
 ==================
 theory definition separator after atoms
@@ -528,3 +564,98 @@ theory definition separator after atoms
 ---
 
 
+
+==================
+theory definition missing separator
+:error
+==================
+
+#theory t{s{} &a/0: s, any}.
+
+---
+
+
+
+==================
+theory operators starting with colon
+==================
+
+&a{x:~y; x:-:-y; x:y}.
+
+---
+
+(source_file
+  (rule
+    (theory_atom
+      (identifier)
+      (theory_elements
+        (theory_element
+          (theory_terms
+            (theory_unparsed_term
+              (theory_function
+                (identifier))
+              (theory_operators
+                (theory_operator))
+              (theory_function
+                (identifier)))))
+        (theory_element
+          (theory_terms
+            (theory_unparsed_term
+              (theory_function
+                (identifier))
+              (theory_operators
+                (theory_operator))
+              (theory_function
+                (identifier)))))
+        (theory_element
+          (theory_terms
+            (theory_function
+              (identifier)))
+          (condition
+            (literal
+              (symbolic_atom
+                (identifier)))))))))
+
+==================
+theory condition after colon
+:error
+==================
+
+&a{x:-y}.
+
+---
+
+
+
+==================
+theory operator definitions without space after separator
+==================
+
+#theory t{a{+ :0,unary;- :1,binary,left}}.
+
+---
+
+(source_file
+  (theory
+    name: (identifier)
+    (theory_term_definition
+      name: (identifier)
+      operators: (theory_operator_definitions
+        (theory_operator_definition
+          operator: (theory_operator)
+          priority: (number)
+          arity: (theory_operator_arity))
+        (theory_operator_definition
+          operator: (theory_operator)
+          priority: (number)
+          arity: (theory_operator_arity)
+          associativity: (theory_operator_associativity))))))
+
+==================
+theory operator definition without space before colon
+:error
+==================
+
+#theory t{a{+: 0,unary}}.
+
+---

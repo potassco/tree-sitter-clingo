@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "tree_sitter/parser.h"
 
 enum TokenType {
@@ -12,6 +14,7 @@ enum TokenType {
   NEVER,
   DOC_START,
   DOC_WS,
+  THEORY_COLON,
 };
 
 static bool is_space(int32_t c) {
@@ -237,13 +240,25 @@ bool tree_sitter_clingo_external_scanner_scan(void *payload, TSLexer *lexer,
     return consume_blockcomment(lexer);
   }
 
-  if (valid_symbols[COLON] && lexer->lookahead == ':') {
+  // like clingo's lexer, a colon followed by `-` or `~` is read as `:-` or
+  // `:~`, and in theory atoms, a colon followed by operator characters is
+  // read as a theory operator
+  if ((valid_symbols[COLON] || valid_symbols[THEORY_COLON]) &&
+      lexer->lookahead == ':') {
     lexer->advance(lexer, false);
-    if (lexer->lookahead != '-') {
-      lexer->result_symbol = COLON;
+    int32_t c = lexer->lookahead;
+    if (valid_symbols[THEORY_COLON]) {
+      if (c != 0 && strchr("/!<=>+-*\\?&@|:;~^.", c) != NULL) {
+        return false;
+      }
+      lexer->result_symbol = THEORY_COLON;
       return true;
     }
-    return false;
+    if (c == '-' || c == '~') {
+      return false;
+    }
+    lexer->result_symbol = COLON;
+    return true;
   }
 
   if (valid_symbols[EMPTY_POOL_ITEM_FIRST]) {

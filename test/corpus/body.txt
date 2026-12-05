@@ -408,3 +408,12 @@ no sign before sort aggregates
 ---
 
 
+
+==================
+sort aggregate with double equals
+:error
+==================
+
+:- X==#sort{a}.
+
+---

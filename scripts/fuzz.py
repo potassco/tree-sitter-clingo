@@ -8,9 +8,10 @@ Random programs come from the generator of clingo's own parser fuzzer
 program and a number of mutants (tokens deleted, duplicated, swapped or
 replaced), clingo 6 (`clingo --mode=parse`) and tree-sitter must agree on
 whether the input is syntactically valid. If both accept a program, they must
-also agree on its structure: the program is rebuilt from the tree-sitter tree
-with parentheses around every operation, and clingo must print the rebuilt
-program exactly like the original. Disagreements are shrunk to a minimal
+also agree on its tokens and structure: the program is rebuilt from the
+tree-sitter tree with spaces between all tokens and, in a second step, with
+parentheses around every operation, and clingo must print the rebuilt
+programs exactly like the original. Disagreements are shrunk to a minimal
 input and printed once per distinct shrunk input. Differences listed in KNOWN
 are skipped.
 
@@ -54,6 +55,7 @@ INVALID = 0.05
 IDS = ["a", "b", "c", "f", "g", "p", "q", "a'", "_a", "'b", "x_1"]
 VARS = ["X", "Y", "Z", "_", "_X", "X'", "'Y"]
 RELS = ["<", "<=", ">", ">=", "=", "!=", "==", "<>"]
+THEORY_OPS = ["+", "-", "*", "**", "<=", "=", "!", "@@", "-*", "..", ";", "&"]
 SEPARATORS = [
     (0.03, " %* c *% "),
     (0.01, " %* a %* nested *% b *% "),
@@ -65,6 +67,8 @@ SEPARATORS = [
     (0.005, " %*! P *% "),
     (0.1, "\n"),
     (0.02, "\t"),
+    # glue tokens together to check how they are lexed
+    (0.15, ""),
 ]
 
 
@@ -94,6 +98,38 @@ def load_generator(path):
                 if self.chance(0.8):
                     res += "{" + " ".join(self.term(d)) + self.variant(FSPECS) + "}"
             return [res + '"']
+
+        def statement(self):
+            if self.chance(0.08):
+                return self.theory_definition()
+            return super().statement()
+
+        def theory_operators(self):
+            ops = [[self.pick(THEORY_OPS)] for _ in range(self.rnd.randint(1, 2))]
+            return ["{"] + self.sep(ops, ",") + ["}"]
+
+        def theory_definition(self):
+            """A theory definition; neighboring tokens are sometimes glued
+            together to check how operators and separators are lexed."""
+            defs = []
+            for _ in range(self.rnd.randint(0, 3)):
+                if self.chance(0.5):
+                    ops = []
+                    for _ in range(self.rnd.randint(0, 2)):
+                        op = [self.pick(THEORY_OPS), ":", self.pick(["0", "1", "2"]), ","]
+                        op += self.pick([["unary"], ["binary", ",", "left"], ["binary", ",", "right"]])
+                        ops.append(op)
+                    defs.append([self.pick(IDS), "{"] + self.sep(ops, ";") + ["}"])
+                else:
+                    atom = ["&", self.pick(IDS), "/", self.pick(["0", "1"]), ":", self.pick(IDS), ","]
+                    if self.chance(0.3):
+                        atom += self.theory_operators() + [",", self.pick(IDS), ","]
+                    defs.append(atom + [self.pick(["head", "body", "directive", "any"])])
+            res = ["#theory", self.pick(IDS), "{"] + self.sep(defs, ";") + ["}", "."]
+            for _ in range(self.rnd.randint(0, 2)):
+                i = self.rnd.randrange(len(res) - 1)
+                res[i : i + 2] = [res[i] + res[i + 1]]
+            return res
 
         def string(self):
             if self.chance(0.3):
@@ -141,15 +177,16 @@ OK = "ok"
 ONLY_CLINGO = "only clingo accepts"
 ONLY_TS = "only tree-sitter accepts"
 STRUCTURE = "different structure"
+TOKENS = "different tokens"
 SKIP = "known difference"
 
 
-def parenthesize(node, out, operations=True):
-    """Rebuild the program from the tree.
+def parenthesize(node, out, operations=True, show=True):
+    """Rebuild the program from the tree with spaces between all tokens.
 
-    Terms of show statements are always put in parentheses because clingo
-    prints `#show -a/2.` and `#show (-a/2).` differently. With operations set,
-    all operations get parentheses, too.
+    With show set, terms of show statements are put in parentheses because
+    clingo prints `#show -a/2.` and `#show (-a/2).` differently. With
+    operations set, all operations get parentheses, too.
     """
     if node.type in COMMENTS:
         return
@@ -157,18 +194,17 @@ def parenthesize(node, out, operations=True):
         out.append(node.text.decode())
         return
     wrap = operations and node.type in OPERATIONS
-    show = node.child_by_field_name("term") if node.type == "show_term" else None
+    term = node.child_by_field_name("term") if show and node.type == "show_term" else None
     if wrap:
         out.append("(")
     for child in node.children:
-        if child == show:
+        if child == term:
             out.append("(")
-        parenthesize(child, out, operations)
-        if child == show:
+        parenthesize(child, out, operations, show)
+        if child == term:
             out.append(")")
     if wrap:
         out.append(")")
-
 
 class Checker:
     def __init__(self, clingo):
@@ -200,6 +236,11 @@ class Checker:
             return ONLY_TS if ts_ok else OK
         if not ts_ok:
             return ONLY_CLINGO
+        # tree-sitter must split the program into the same tokens as clingo
+        tokens = []
+        parenthesize(tree.root_node, tokens, False, False)
+        if self.run_clingo(" ".join(tokens))[0] != out:
+            return TOKENS
         plain, full = [], []
         parenthesize(tree.root_node, plain, False)
         parenthesize(tree.root_node, full)
