@@ -303,16 +303,17 @@
 ;;
 ;; doc comments
 ;;
-;; We use raw for variables with elevated priority here because this nicely
-;; aligns with raw tags. Only doc comments between statements are highlighted;
-;; inside statements they are plain comments.
+;; We use raw for variables here because this nicely aligns with raw tags. These
+;; patterns override the general ones above because later patterns take
+;; precedence. Only doc comments between statements are highlighted; inside
+;; statements they are plain comments.
 ;;
 (source_file
   (doc_comment
     (doc_predicate (identifier) @function)))
 (source_file
   (doc_comment
-    (doc_predicate (variables (variable) @markup.raw (#set! "priority" 200)))))
+    (doc_predicate (variables (variable) @markup.raw))))
 (source_file
   (doc_comment
     (doc_args ("Args:") @markup.heading)))
@@ -320,6 +321,6 @@
   (doc_comment
     (doc_args
       (doc_arg
-        ("-") @punctuation.delimiter (#set! "priority" 200)
-        (variable) @markup.raw (#set! "priority" 200)
-        (":") @punctuation.delimiter (#set! "priority" 200)))))
+        ("-") @punctuation.delimiter
+        (variable) @markup.raw
+        (":") @punctuation.delimiter))))
