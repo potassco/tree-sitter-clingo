@@ -46,3 +46,15 @@
 ((_ ":" . (condition))@indent.align
        (#set! indent.open_delimiter ":") 
        (#set! indent.increment 2))
+
+; a closing brace that starts a line goes back to the level of the line with
+; the opening brace
+[
+  (minimize "}" @indent.branch)
+  (maximize "}" @indent.branch)
+  (set_aggregate "}" @indent.branch)
+  (body_aggregate "}" @indent.branch)
+  (sort_aggregate "}" @indent.branch)
+  (head_aggregate "}" @indent.branch)
+  (theory_atom "}" @indent.branch)
+]
