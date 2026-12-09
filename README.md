@@ -4,10 +4,13 @@ This repository provides the [tree-sitter] grammar for [clingo] language, a
 system for Answer Set Programming (ASP) developed by the [Potassco][potassco]
 group.
 
+See the [documentation] for how to use the grammar in editors and from
+different languages, and for the doc comments it supports.
+
 ## 📦 Installation
 
 - **Python:** `pip install tree-sitter-clingo` ([PyPI][pypi])
-- **Node.js:** `npm install tree-sitter-clingo` ([npm][npm])
+- **Node.js:** `npm install @potassco/tree-sitter-clingo` ([npm][npm])
 - **Rust:** `cargo add tree-sitter-clingo` ([crates.io][crates])
 - **C:** Build with `tree-sitter build`
 
@@ -15,27 +18,13 @@ group.
 
 - [clingo-syntax.nvim]: Neovim plugin for clingo syntax highlighting using this project.
 
-## 📋 Release Checklist
+## 🛠️ Development
 
-We bundle generated files for easier deployment. Ensure to generate (build and
-test) the parser using the following commands:
+See [CONTRIBUTING.md](CONTRIBUTING.md), [DEVELOPMENT.md](DEVELOPMENT.md), and
+[DEPLOYMENT.md](DEPLOYMENT.md) for how to contribute, develop, and release the
+grammar.
 
-```bash
-npx tree-sitter generate
-npx tree-sitter build
-npx tree-sitter test
-```
-
-When preparing a new release, ensure the version is updated consistently in the
-following files:
-
-- `package.json`
-- `package-lock.json` (run `npm update -S` to update)
-- `Cargo.toml`
-- `Cargo.lock` (run `cargo update` to update)
-- `pyproject.toml`
-- `Makefile`
-
+[documentation]: https://docs.potassco.org/tree-sitter-clingo/
 [tree-sitter]: https://tree-sitter.github.io/tree-sitter/
 [clingo]: https://github.com/potassco/clingo
 [potassco]: https://potassco.org/
