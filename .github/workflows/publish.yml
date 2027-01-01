@@ -167,7 +167,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
       - name: Build wheels
-        uses: pypa/cibuildwheel@v4.3
+        uses: pypa/cibuildwheel@v4.4
         with:
           output-dir: dist
         env:
